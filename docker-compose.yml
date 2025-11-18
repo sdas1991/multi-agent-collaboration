@@ -1,0 +1,80 @@
+version: '3.8'
+
+services:
+  # Python Orchestrator
+  orchestrator:
+    build:
+      context: ./orchestrator
+      dockerfile: Dockerfile
+    container_name: orchestrator
+    ports:
+      - "8000:8000"
+    networks:
+      - multi-agent-network
+    depends_on:
+      - db-agent
+      - cache-agent
+      - notification-agent
+    environment:
+      - LOG_LEVEL=INFO
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # DB Agent (Kotlin)
+  db-agent:
+    build:
+      context: ./agents/db-agent
+      dockerfile: Dockerfile
+    container_name: db-agent
+    ports:
+      - "8001:8001"
+    networks:
+      - multi-agent-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Cache Agent (Kotlin)
+  cache-agent:
+    build:
+      context: ./agents/cache-agent
+      dockerfile: Dockerfile
+    container_name: cache-agent
+    ports:
+      - "8002:8002"
+    networks:
+      - multi-agent-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8002/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Notification Agent (Kotlin)
+  notification-agent:
+    build:
+      context: ./agents/notification-agent
+      dockerfile: Dockerfile
+    container_name: notification-agent
+    ports:
+      - "8003:8003"
+    networks:
+      - multi-agent-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8003/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+networks:
+  multi-agent-network:
+    driver: bridge
